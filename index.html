@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>После заката — учебный астрономический вечер</title>
+<meta name="description" content="Учебный астрономический вечер для взрослых новичков: Луна в телескоп, созвездия по карте неба и съёмка звёзд на телефон.">
+<style>
+  :root {
+    --navy: #060b20;          /* основной тёмно-синий фон */
+    --navy-soft: #0b1431;     /* чуть светлее для карточек */
+    --ink: #eef2ff;           /* светлый текст */
+    --ink-dim: #aeb9d8;       /* второстепенный текст */
+    --mint: #7cf0c8;          /* мятный акцент действий */
+    --mint-strong: #5be3b6;
+    --line: rgba(238, 242, 255, .18);   /* тонкие светлые границы */
+    --line-soft: rgba(238, 242, 255, .10);
+    --pad: 20px;
+    --radius: 10px;
+    --shoot-dx: -62vw;   /* куда летит звезда: влево и чуть вниз */
+    --shoot-dy: 12vh;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--navy);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+    overflow-wrap: break-word;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 var(--pad);
+  }
+  h1, h2, h3 { font-weight: normal; margin: 0; line-height: 1.15; }
+  p { margin: 0 0 16px; }
+  a { color: var(--mint); }
+
+  /* ---------- Первый экран: широкая афиша с фото ночного неба ---------- */
+  .hero {
+    position: relative;
+    min-height: min(88vh, 760px);
+    display: flex;
+    align-items: center;
+    background-color: var(--navy);   /* запасной фон, если image.jpg не найдена */
+    background-image: url("image.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-bottom: 1px solid var(--line);
+    isolation: isolate;
+    overflow: hidden;   /* звезда не выходит за пределы афиши и не даёт прокрутки */
+  }
+  /* Затемнение: плотнее слева, где текст, мягче справа, где небо */
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(90deg,
+        rgba(6, 11, 32, .95) 0%,
+        rgba(6, 11, 32, .88) 34%,
+        rgba(6, 11, 32, .55) 66%,
+        rgba(6, 11, 32, .72) 100%),
+      linear-gradient(180deg,
+        rgba(6, 11, 32, .55) 0%,
+        rgba(6, 11, 32, 0) 30%,
+        rgba(6, 11, 32, .35) 100%);
+  }
+  /* контент первого экрана — гарантированно поверх пролетающей звезды */
+  .hero .wrap { position: relative; z-index: 2; }
+  /* однократная звезда на фоне: не ловит клики, в конце гаснет */
+  .shooting-star {
+    position: absolute;
+    z-index: 1;
+    top: 6%;
+    left: 52%;
+    width: 130px;
+    height: 2px;
+    border-radius: 2px;
+    /* яркий левый конец — «голова», она смотрит по направлению полёта */
+    background: linear-gradient(90deg, rgba(234, 255, 246, .95) 0%, rgba(255, 255, 255, 0) 100%);
+    box-shadow: 0 0 12px 2px rgba(124, 240, 200, .55);
+    opacity: 0;                 /* покоится невидимой: без анимации её просто нет */
+    pointer-events: none;
+  }
+  .hero-inner { padding: clamp(56px, 10vh, 120px) 0; max-width: 640px; }
+  .eyebrow {
+    margin: 0 0 18px;
+    font-family: "Trebuchet MS", Tahoma, Verdana, sans-serif;
+    font-size: .8rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--mint);
+  }
+  .hero h1 {
+    font-size: clamp(2.6rem, 9vw, 5rem);
+    letter-spacing: -.01em;
+    text-shadow: 0 2px 24px rgba(6, 11, 32, .8);
+  }
+  .lead {
+    margin: 20px 0 28px;
+    max-width: 46ch;
+    font-size: clamp(1rem, 2.4vw, 1.15rem);
+    color: var(--ink);
+    text-shadow: 0 1px 14px rgba(6, 11, 32, .85);
+  }
+
+  /* ---------- Кнопки ---------- */
+  .button {
+    display: inline-block;
+    padding: 13px 24px;
+    border: 1px solid var(--mint);
+    border-radius: 999px;
+    background: var(--mint);
+    color: #05130d;
+    font-family: "Trebuchet MS", Tahoma, Verdana, sans-serif;
+    font-size: .95rem;
+    letter-spacing: .02em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button:hover { background: var(--mint-strong); border-color: var(--mint-strong); }
+  .button--ghost { background: transparent; color: var(--mint); }
+  .button--ghost:hover { background: rgba(124, 240, 200, .12); }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--mint);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  /* ---------- Фильтры тем ---------- */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+  .chip {
+    padding: 10px 18px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(238, 242, 255, .04);
+    color: var(--ink);
+    font-family: "Trebuchet MS", Tahoma, Verdana, sans-serif;
+    font-size: .9rem;
+    letter-spacing: .02em;
+    cursor: pointer;
+    transition: transform .18s ease, background-color .18s ease,
+                border-color .18s ease, color .18s ease;
+  }
+  .chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  /* выбранная кнопка: мятная заливка + светлое кольцо — заметна и без цвета */
+  .chip[aria-pressed="true"] {
+    background: var(--mint);
+    border-color: var(--mint);
+    color: #05130d;
+    font-weight: bold;
+    box-shadow: 0 0 0 3px rgba(124, 240, 200, .28);
+  }
+  .chip[aria-pressed="true"]:hover { background: var(--mint-strong); color: #05130d; }
+
+  .status {
+    margin: 0 0 24px;
+    color: var(--ink-dim);
+    font-family: "Trebuchet MS", Tahoma, Verdana, sans-serif;
+    font-size: .9rem;
+  }
+
+  /* ---------- Программа ---------- */
+  .section { padding: clamp(48px, 8vh, 88px) 0; }
+  .section-head { max-width: 60ch; margin-bottom: 24px; }
+  .section-head h2 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
+  .section-head p { margin: 12px 0 0; color: var(--ink-dim); }
+
+  /* Три колонки на широком экране, столбиком на телефоне */
+  .cards {
+    list-style: none;
+    margin: 0 0 32px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    background: linear-gradient(180deg, rgba(238, 242, 255, .05), rgba(238, 242, 255, .02));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .card-num {
+    font-family: "Trebuchet MS", Tahoma, Verdana, sans-serif;
+    font-size: .78rem;
+    letter-spacing: .18em;
+    color: var(--mint);
+    margin-bottom: 10px;
+  }
+  /* class-селектор выше атрибута hidden из пользовательских стилей — фиксируем */
+  .card[hidden] { display: none; }
+  .card h3 { font-size: 1.35rem; margin-bottom: 10px; }
+  .card > p { color: var(--ink-dim); margin-bottom: 18px; }
+  details { margin-top: auto; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: "Trebuchet MS", Tahoma, Verdana, sans-serif;
+    font-size: .92rem;
+    color: var(--mint);
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 1.1rem; line-height: 1; color: var(--mint); }
+  details[open] summary::after { content: "\2212"; }
+  details p { margin: 12px 0 0; color: var(--ink-dim); font-size: .96rem; }
+
+  /* одна тема: карточка не растягивается на всю ширину */
+  .cards--single { max-width: 520px; }
+
+  /* ---------- Организация ---------- */
+  .meta {
+    margin: 0 0 32px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(11, 20, 49, .6);
+  }
+  .meta h3 { font-size: 1.15rem; margin-bottom: 14px; }
+  .meta dl { margin: 0; display: grid; gap: 12px; }
+  .meta div { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .meta dt { color: var(--ink-dim); }
+  .meta dd { margin: 0; }
+
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .note { margin: 0; color: var(--ink-dim); font-size: .88rem; max-width: 42ch; }
+
+  footer {
+    border-top: 1px solid var(--line-soft);
+    padding: 24px 0 40px;
+    color: var(--ink-dim);
+    font-size: .85rem;
+  }
+
+  /* ---------- Широкий экран ---------- */
+  @media (min-width: 860px) {
+    :root { --pad: 32px; }
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .cards--single { grid-template-columns: minmax(0, 1fr); }
+    .meta dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .meta div { flex-direction: column; gap: 4px; }
+  }
+
+  /* ---------- Телефон: затемнение равномернее, чтобы текст читался ---------- */
+  @media (max-width: 560px) {
+    .hero::before {
+      background: linear-gradient(180deg,
+        rgba(6, 11, 32, .82) 0%,
+        rgba(6, 11, 32, .92) 60%,
+        rgba(6, 11, 32, .96) 100%);
+    }
+    .hero-inner { max-width: none; }
+    /* на телефоне текст занимает всю ширину: траектория короче и выше,
+       чтобы звезда шла в узкой полосе у самого верха афиши */
+    .shooting-star { top: 4%; left: 60%; width: 96px; }
+    :root { --shoot-dx: -48vw; --shoot-dy: 5vh; }
+    .cta { flex-direction: column; align-items: flex-start; }
+    .chip { flex: 1 1 auto; text-align: center; }
+  }
+
+  /* ---------- Мягкое появление первого экрана ---------- */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .hero .eyebrow, .hero h1, .hero .lead, .hero .button {
+    animation: rise .9s cubic-bezier(.2, .7, .3, 1) both;
+  }
+  .hero h1     { animation-delay: .10s; }
+  .hero .lead  { animation-delay: .22s; }
+  .hero .button{ animation-delay: .34s; }
+
+  /* Пролёт звезды: один раз, ~2 с от старта страницы, дальше гаснет.
+     Траектория — в верхней полосе афиши, выше заголовка и кнопки. */
+  @keyframes shoot {
+    0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(14deg) scaleX(.6); }
+    12%  { opacity: 1; }
+    72%  { opacity: 1; }
+    100% { opacity: 0;
+           transform: translate3d(var(--shoot-dx), var(--shoot-dy), 0) rotate(14deg) scaleX(1); }
+  }
+  .shooting-star {
+    animation: shoot 1.6s cubic-bezier(.35, .05, .6, 1) .35s 1 both;
+  }
+
+  /* ---------- Уважение к «уменьшить движение» ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hero .eyebrow, .hero h1, .hero .lead, .hero .button { animation: none; }
+    .shooting-star { display: none; }        /* звезда не показывается вовсе */
+    .chip, .chip:hover { transition: background-color .01ms, border-color .01ms, color .01ms; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="hero" id="top">
+    <div class="shooting-star" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="hero-inner">
+        <p class="eyebrow">Астрономический вечер для начинающих</p>
+        <h1>После&nbsp;заката</h1>
+        <p class="lead">Учебный астрономический вечер для взрослых, которые никогда не наблюдали небо.
+          Никакой подготовки не нужно: приходите с вопросом «а что я смогу увидеть?» — и попробуете сами.</p>
+        <a class="button" href="#program">Выбрать наблюдение</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" id="program">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Программа вечера</h2>
+          <p>Три наблюдения. Можно выбрать одно или пройти все по порядку.</p>
+        </div>
+
+        <div class="filters" role="group" aria-label="Фильтр тем вечера">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">Вся программа</button>
+          <button type="button" class="chip" data-filter="moon" aria-pressed="false">Луна</button>
+          <button type="button" class="chip" data-filter="stars" aria-pressed="false">Созвездия</button>
+          <button type="button" class="chip" data-filter="photo" aria-pressed="false">Фото неба</button>
+        </div>
+
+        <p class="status" id="status" role="status" aria-live="polite">Показаны все три наблюдения.</p>
+
+        <ul class="cards" id="cards">
+          <li class="card" data-topic="moon">
+            <p class="card-num">01</p>
+            <h3>Луна</h3>
+            <p>Рассмотреть рельеф и кратеры в телескоп.</p>
+            <details>
+              <summary>Что будем делать</summary>
+              <p>Наведём телескоп на край лунного терминатора — там тени длинные и рельеф читается лучше всего.
+                Сравните кратеры по размерам и найдите самый заметный из них на глаз.</p>
+            </details>
+          </li>
+
+          <li class="card" data-topic="stars">
+            <p class="card-num">02</p>
+            <h3>Созвездия</h3>
+            <p>Найти знакомые фигуры на карте звёздного неба.</p>
+            <details>
+              <summary>Что будем делать</summary>
+              <p>Освоимся с картой неба и научимся искать яркие ориентир-звёзды. Дальше по ним отыщем пару
+                созвездий, которые уже встречались вам в книгах и фильмах.</p>
+            </details>
+          </li>
+
+          <li class="card" data-topic="photo">
+            <p class="card-num">03</p>
+            <h3>Фото неба</h3>
+            <p>Попробовать снять звёздное небо на телефон.</p>
+            <details>
+              <summary>Что будем делать</summary>
+              <p>Разберём ночной режим съёмки и выставим телефон на штатив или на перила. Сделаем несколько кадров
+                с разной выдержкой и посмотрим, где появляются звёзды, а где начинается смазанность.</p>
+            </details>
+          </li>
+        </ul>
+
+        <div class="meta">
+          <h3>Организация</h3>
+          <dl>
+            <div><dt>Дата</dt><dd>уточняется</dd></div>
+            <div><dt>Стоимость</dt><dd>уточняется</dd></div>
+            <div><dt>Место встречи</dt><dd>уточняется</dd></div>
+          </dl>
+        </div>
+
+        <div class="cta">
+          <a class="button button--ghost" href="mailto:hello@example.org">Написать организаторам</a>
+          <p class="note">Адрес hello@example.org приведён для примера.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">После заката · учебный астрономический вечер</div>
+  </footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
+  var cards = Array.prototype.slice.call(document.querySelectorAll("#cards .card"));
+  var list = document.getElementById("cards");
+  var status = document.getElementById("status");
+
+  var LABELS = {
+    all:   { chip: "Вся программа", status: "Показаны все три наблюдения." },
+    moon:  { chip: "Луна",          status: "Показано наблюдение «Луна»." },
+    stars: { chip: "Созвездия",     status: "Показано наблюдение «Созвездия»." },
+    photo: { chip: "Фото неба",     status: "Показано наблюдение «Фото неба»." }
+  };
+
+  function apply(filter) {
+    if (!LABELS[filter]) { return; }
+
+    cards.forEach(function (card) {
+      var show = filter === "all" || card.getAttribute("data-topic") === filter;
+      card.hidden = !show;
+    });
+
+    chips.forEach(function (chip) {
+      chip.setAttribute("aria-pressed", chip.getAttribute("data-filter") === filter ? "true" : "false");
+    });
+
+    // одна карточка — не растягиваем её на всю ширину ряда
+    list.classList.toggle("cards--single", filter !== "all");
+
+    status.textContent = LABELS[filter].status;
+  }
+
+  chips.forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      apply(chip.getAttribute("data-filter"));
+    });
+  });
+
+  // начальное состояние: активна «Вся программа», видны три карточки
+  apply("all");
+})();
+</script>
+
+</body>
+</html>
